@@ -6,20 +6,20 @@
 <title>MultiTimer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&amp;family=Fraunces:wght@700&amp;display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0d1017;
-    --panel: #151a24;
-    --panel-2: #1d2433;
-    --line: #2b3448;
-    --text: #e9e5da;
-    --muted: #9aa3b5;
-    --run: #f2a93b;
+    --bg: #0c1814;
+    --panel: #142820;
+    --panel-2: #1d352a;
+    --line: #365548;
+    --text: #f0f4ed;
+    --muted: #acbeb2;
+    --run: #83dfa5;
     --over: #ff6b6b;
-    --focus: #7fb0ff;
+    --focus: #b5efc7;
     --ui: "Barlow", "Helvetica Neue", Arial, sans-serif;
-    --digits: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
+    --display: "Fraunces", Georgia, serif;
   }
   * { box-sizing: border-box; }
   html { color-scheme: dark; }
@@ -41,7 +41,7 @@
     justify-content: space-between; gap: 12px; margin-bottom: 20px;
   }
   h1 {
-    margin: 0; font-family: var(--digits); font-weight: 600;
+    margin: 0; font-family: var(--display); font-weight: 700;
     font-size: 2.4rem; letter-spacing: 0.01em; line-height: 1;
   }
   .global { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -51,10 +51,10 @@
     border: 1px solid var(--line); background: var(--panel-2);
     cursor: pointer; font-weight: 500;
   }
-  .btn:hover { border-color: #46526d; }
+  .btn:hover { border-color: #668676; }
   .btn:active { transform: translateY(1px); }
-  .btn.primary { background: var(--run); color: #1a1405; border-color: var(--run); font-weight: 600; }
-  .btn.primary:hover { background: #ffbb55; }
+  .btn.primary { background: var(--run); color: var(--bg); border-color: var(--run); font-weight: 600; }
+  .btn.primary:hover { background: #a0edb9; }
   .btn[aria-pressed="true"] { border-color: var(--run); color: var(--run); }
 
   /* Add-timer bar */
@@ -100,8 +100,8 @@
   .mode { margin: -6px 0 0; font-size: 0.9rem; color: var(--muted); }
 
   .digits {
-    font-family: var(--digits); font-weight: 600; font-variant-numeric: tabular-nums;
-    font-size: clamp(3.8rem, 14vw, 5.4rem); line-height: 1; letter-spacing: 0.01em;
+    font-family: var(--display); font-weight: 700; font-variant-numeric: lining-nums tabular-nums;
+    font-size: clamp(3rem, 10vw, 4rem); line-height: 1; letter-spacing: 0.01em;
     margin: 2px 0 0;
   }
   .running .digits { color: var(--run); }
@@ -161,7 +161,7 @@
   <form class="adder" id="adder" autocomplete="off">
     <div class="field wide">
       <label for="newLabel">Name</label>
-      <input id="newLabel" type="text" placeholder="Act 2 scene change">
+      <input id="newLabel" type="text" placeholder="Timer name">
     </div>
     <div class="field">
       <label for="newMode">Type</label>
@@ -217,6 +217,13 @@
   }
 
   function pad(n) { return n < 10 ? "0" + n : String(n); }
+
+  function formatAdjustment(input) {
+    var digits = input.value.replace(/\D/g, "").replace(/^0+/, "").padStart(5, "0");
+    input.value = digits.slice(0, -4) + ":" + digits.slice(-4, -2) + ":" + digits.slice(-2);
+    input.setSelectionRange(input.value.length, input.value.length);
+    input.removeAttribute("aria-invalid");
+  }
 
   function clock(totalSec) {
     totalSec = Math.max(0, Math.floor(totalSec));
@@ -342,7 +349,7 @@
       '</div>' +
       '<div class="custom" role="group" aria-label="Adjust by custom amount">' +
         '<button class="btn" data-custom="-1" type="button" aria-label="Subtract custom time">\u2212</button>' +
-        '<input type="text" inputmode="numeric" value="0:30" aria-label="Custom amount, m:ss">' +
+        '<input type="text" inputmode="numeric" value="0:00:00" aria-label="Custom amount. Enter digits for hours, minutes, and seconds">' +
         '<button class="btn" data-custom="1" type="button" aria-label="Add custom time">+</button>' +
       '</div>';
 
@@ -353,6 +360,11 @@
       save();
     });
 
+    var customInput = root.querySelector(".custom input");
+    customInput.addEventListener("input", function () {
+      formatAdjustment(customInput);
+    });
+
     els[t.id] = {
       root: root,
       mode: root.querySelector(".mode"),
@@ -361,7 +373,7 @@
       bar: root.querySelector(".bar > span"),
       status: root.querySelector(".status"),
       toggle: root.querySelector('[data-act="toggle"]'),
-      custom: root.querySelector(".custom input")
+      custom: customInput
     };
     els[t.id].mode.textContent = modeText(t);
     els[t.id].barWrap.hidden = t.mode === "open";
@@ -579,10 +591,10 @@
     timers.forEach(buildCard);
   } else {
     // First visit: a few examples so the layout and controls are easy to try.
-    addTimer("Intermission", "down", 20 * 60 * 1000, false);
-    addTimer("Scene change", "down", 90 * 1000, false);
-    addTimer("Act 1 run time", "up", 55 * 60 * 1000, false);
-    addTimer("Chorus off stage", "open", 0, false);
+    addTimer("CountDown Example 1", "down", 20 * 60 * 1000, false);
+    addTimer("CountDown Example 2", "down", 90 * 1000, false);
+    addTimer("CountUp Example", "up", 55 * 60 * 1000, false);
+    addTimer("StopWatch Example", "open", 0, false);
   }
   updateEmpty();
   renderSoundBtn();
