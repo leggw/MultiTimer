@@ -1,0 +1,85 @@
+# MultiTimer
+
+A wireframe for a timer app built for stage managers. Run several timers at the same time, count up or down, and add or subtract time while a timer is running.
+
+This is an early prototype for gathering feedback. It is a single HTML file with no build step and no dependencies.
+
+**Live demo:** `https://<your-username>.github.io/<repo-name>/` (replace after enabling GitHub Pages)
+
+## Why this exists
+
+Backstage, several things are timed at once: an intermission, a scene change, a running act, a performer who is off stage. General-purpose timer apps tend to handle one countdown at a time and make it awkward to correct a running clock. MultiTimer is an attempt at something that fits that workflow better.
+
+## Features
+
+- **Multiple timers at once.** Each timer runs independently. Start all and Pause all act on every timer.
+- **Three timer types:**
+  - Count down from a set time
+  - Count up to a set time
+  - Stopwatch with no limit
+- **Adjust while running.** Add or subtract time with one tap (±0:10, ±1:00) or enter a custom amount. Adjusting never pauses or restarts the timer.
+- **Overtime display.** A countdown that reaches zero keeps running and shows how far over it is (for example `+0:12`). A count-up that passes its target shows how far past it is.
+- **Optional alert sound.** A short beep when a timer finishes. Off by default.
+- **Saved in the browser.** Timers survive a page refresh, and running timers pick up at the correct time.
+- **Built for dim spaces.** Dark theme, large numerals, and large touch targets.
+
+## How adjusting works
+
+The adjust buttons change the number shown on the timer:
+
+| Timer type | `+` does this | `−` does this |
+| --- | --- | --- |
+| Count down | Adds to the time remaining | Removes from the time remaining |
+| Count up / stopwatch | Adds to the elapsed time | Removes from the elapsed time |
+
+Subtracting will not push a timer below zero.
+
+## Entering times
+
+Use `m:ss` or `h:mm:ss`. A single number is read as minutes, so `90` means 90 minutes.
+
+## Running it
+
+Open `index.html` in any modern browser. There is nothing to install.
+
+## Hosting on GitHub Pages
+
+1. Push `index.html` to a GitHub repository.
+2. Go to **Settings > Pages**.
+3. Under **Build and deployment**, choose **Deploy from a branch**, select your main branch and the `/ (root)` folder, then save.
+4. After a minute or so the site is live at the link shown on that page.
+
+## Known limitations
+
+- Timers are stored in each device's browser. They do not sync between devices.
+- The screen may sleep on a phone or tablet while timers run. Timing stays accurate, but alerts and the display are not guaranteed while the screen is off or the tab is in the background.
+- The alert sound depends on the browser allowing audio, which usually requires tapping something on the page first.
+- Fonts load from Google Fonts. Offline, the app falls back to system fonts.
+
+## Feedback wanted
+
+If you are trying this out, these questions matter most:
+
+- Does counting down into overtime match how you work, or should timers stop at zero?
+- Do you need timers grouped, for example a show clock with scene timers beneath it?
+- Do you need the screen to stay awake, or timers shared across devices?
+- What is missing that you would reach for during a show?
+
+## Ideas for later
+
+- Keep the screen awake while timers run
+- Group timers and reorder them
+- Save timer sets as templates for a show
+- Share timers across devices
+- Visual and haptic alerts as alternatives to sound
+
+## Project structure
+
+```
+index.html   The entire app: markup, styles, and script
+README.md    This file
+```
+
+## License
+
+Add a license before sharing widely. [MIT](https://choosealicense.com/licenses/mit/) is a common choice for small projects.

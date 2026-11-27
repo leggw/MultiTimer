@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MultiTimer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1017;
+    --panel: #151a24;
+    --panel-2: #1d2433;
+    --line: #2b3448;
+    --text: #e9e5da;
+    --muted: #9aa3b5;
+    --run: #f2a93b;
+    --over: #ff6b6b;
+    --focus: #7fb0ff;
+    --ui: "Barlow", "Helvetica Neue", Arial, sans-serif;
+    --digits: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--ui);
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 20px 16px 48px; }
+
+  header.top {
+    display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; gap: 12px; margin-bottom: 20px;
+  }
+  h1 {
+    margin: 0; font-family: var(--digits); font-weight: 600;
+    font-size: 2.4rem; letter-spacing: 0.01em; line-height: 1;
+  }
+  .global { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .btn {
+    min-height: 44px; padding: 0 16px; border-radius: 6px;
+    border: 1px solid var(--line); background: var(--panel-2);
+    cursor: pointer; font-weight: 500;
+  }
+  .btn:hover { border-color: #46526d; }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { background: var(--run); color: #1a1405; border-color: var(--run); font-weight: 600; }
+  .btn.primary:hover { background: #ffbb55; }
+  .btn[aria-pressed="true"] { border-color: var(--run); color: var(--run); }
+
+  /* Add-timer bar */
+  .adder {
+    display: grid; grid-template-columns: 2fr 1.6fr 1fr auto; gap: 12px;
+    align-items: end; padding: 16px; margin-bottom: 8px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+  }
+  .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .field label { font-size: 0.9rem; color: var(--muted); }
+  .field input, .field select {
+    min-height: 44px; padding: 0 12px; border-radius: 6px;
+    border: 1px solid var(--line); background: var(--bg); width: 100%;
+  }
+  .field[hidden] { display: none; }
+  .hint { margin: 0 0 20px; font-size: 0.9rem; color: var(--muted); min-height: 1.4em; }
+  .hint.error { color: var(--over); }
+
+  /* Timer grid */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; }
+
+  .timer {
+    background: var(--panel); border: 1px solid var(--line);
+    border-left: 8px solid var(--line); border-radius: 8px;
+    padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .timer.running { border-left-color: var(--run); }
+  .timer.over { border-left-color: var(--over); }
+
+  .row { display: flex; align-items: center; gap: 8px; }
+  .name {
+    flex: 1; min-width: 0; min-height: 40px; padding: 0 8px; margin-left: -8px;
+    background: transparent; border: 1px solid transparent; border-radius: 6px;
+    font-size: 1.15rem; font-weight: 600;
+  }
+  .name:hover { border-color: var(--line); }
+  .icon-btn {
+    width: 40px; height: 40px; border-radius: 6px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); cursor: pointer; font-size: 1.4rem; line-height: 1;
+  }
+  .icon-btn:hover { border-color: var(--line); color: var(--text); }
+
+  .mode { margin: -6px 0 0; font-size: 0.9rem; color: var(--muted); }
+
+  .digits {
+    font-family: var(--digits); font-weight: 600; font-variant-numeric: tabular-nums;
+    font-size: clamp(3.8rem, 14vw, 5.4rem); line-height: 1; letter-spacing: 0.01em;
+    margin: 2px 0 0;
+  }
+  .running .digits { color: var(--run); }
+  .over .digits { color: var(--over); }
+  .over.running .digits { animation: pulse 1s steps(2, jump-none) infinite; }
+  @keyframes pulse { 50% { opacity: 0.55; } }
+
+  .status { margin: 0; font-size: 0.95rem; min-height: 1.4em; color: var(--muted); }
+  .over .status { color: var(--over); }
+
+  .bar { height: 6px; border-radius: 3px; background: var(--bg); overflow: hidden; }
+  .bar[hidden] { display: none; }
+  .bar > span { display: block; height: 100%; width: 0; background: var(--muted); }
+  .running .bar > span { background: var(--run); }
+  .over .bar > span { background: var(--over); }
+
+  .controls { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+  .controls .btn { min-height: 52px; font-size: 1.1rem; }
+
+  .adjust { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .adjust .btn { padding: 0; font-variant-numeric: tabular-nums; }
+
+  .custom { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; }
+  .custom input {
+    min-height: 44px; padding: 0 12px; border-radius: 6px; width: 100%;
+    border: 1px solid var(--line); background: var(--bg); text-align: center;
+  }
+  .custom .btn { width: 52px; padding: 0; font-size: 1.3rem; }
+
+  .empty {
+    grid-column: 1 / -1; padding: 40px 16px; text-align: center; color: var(--muted);
+    border: 1px dashed var(--line); border-radius: 8px;
+  }
+
+  @media (max-width: 760px) {
+    .adder { grid-template-columns: 1fr 1fr; }
+    .adder .field.wide { grid-column: 1 / -1; }
+    .adder .btn { grid-column: 1 / -1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .over.running .digits { animation: none; }
+    .btn:active { transform: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>MultiTimer</h1>
+    <div class="global">
+      <button class="btn" id="startAll" type="button">Start all</button>
+      <button class="btn" id="pauseAll" type="button">Pause all</button>
+      <button class="btn" id="soundBtn" type="button" aria-pressed="false">Sound off</button>
+    </div>
+  </header>
+
+  <form class="adder" id="adder" autocomplete="off">
+    <div class="field wide">
+      <label for="newLabel">Name</label>
+      <input id="newLabel" type="text" placeholder="Act 2 scene change">
+    </div>
+    <div class="field">
+      <label for="newMode">Type</label>
+      <select id="newMode">
+        <option value="down">Count down from</option>
+        <option value="up">Count up to</option>
+        <option value="open">Stopwatch (no limit)</option>
+      </select>
+    </div>
+    <div class="field" id="timeField">
+      <label for="newTime">Time</label>
+      <input id="newTime" type="text" inputmode="numeric" placeholder="5:00" value="5:00">
+    </div>
+    <button class="btn primary" type="submit">Add timer</button>
+  </form>
+  <p class="hint" id="hint">Enter time as m:ss or h:mm:ss. A single number counts as minutes.</p>
+
+  <main class="grid" id="grid" aria-label="Timers"></main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORE = "multitimer.v1";
+  var timers = [];
+  var soundOn = false;
+  var seq = 1;
+  var audioCtx = null;
+
+  var grid = document.getElementById("grid");
+  var hint = document.getElementById("hint");
+  var els = {}; // id -> element refs
+
+  /* ---------- helpers ---------- */
+
+  function now() { return Date.now(); }
+
+  function parseTime(str) {
+    str = String(str).trim();
+    if (!str) return null;
+    var parts = str.split(":").map(function (p) { return p.trim(); });
+    if (parts.length > 3) return null;
+    for (var i = 0; i < parts.length; i++) {
+      if (!/^\d+$/.test(parts[i])) return null;
+    }
+    var n = parts.map(function (p) { return parseInt(p, 10); });
+    var s;
+    if (n.length === 1) s = n[0] * 60;
+    else if (n.length === 2) s = n[0] * 60 + n[1];
+    else s = n[0] * 3600 + n[1] * 60 + n[2];
+    return s * 1000;
+  }
+
+  function pad(n) { return n < 10 ? "0" + n : String(n); }
+
+  function clock(totalSec) {
+    totalSec = Math.max(0, Math.floor(totalSec));
+    var h = Math.floor(totalSec / 3600);
+    var m = Math.floor((totalSec % 3600) / 60);
+    var s = totalSec % 60;
+    return h > 0 ? h + ":" + pad(m) + ":" + pad(s) : m + ":" + pad(s);
+  }
+
+  function elapsedOf(t) {
+    return t.elapsed + (t.startedAt !== null ? now() - t.startedAt : 0);
+  }
+
+  // The value shown on the big display, in ms. Countdown can go negative (over time).
+  function shownOf(t) {
+    var e = elapsedOf(t);
+    return t.mode === "down" ? t.target - e : e;
+  }
+
+  function isOver(t) {
+    var s = shownOf(t);
+    if (t.mode === "down") return s <= 0;
+    if (t.mode === "up") return s >= t.target;
+    return false;
+  }
+
+  function modeText(t) {
+    if (t.mode === "down") return "Counts down from " + clock(t.target / 1000);
+    if (t.mode === "up") return "Counts up to " + clock(t.target / 1000);
+    return "Stopwatch, no limit";
+  }
+
+  /* ---------- state changes ---------- */
+
+  function start(t) { if (t.startedAt === null) { t.startedAt = now(); } }
+  function pause(t) {
+    if (t.startedAt !== null) { t.elapsed = elapsedOf(t); t.startedAt = null; }
+  }
+  function reset(t) { t.elapsed = 0; t.startedAt = null; t.alerted = false; }
+
+  // delta is in ms; positive adds to the number on screen, negative subtracts.
+  function adjust(t, delta) {
+    var shown = shownOf(t);
+    var next = shown + delta;
+    if (delta < 0) next = Math.max(next, Math.min(shown, 0)); // don't push below zero
+    var running = t.startedAt !== null;
+    var newElapsed = t.mode === "down" ? t.target - next : next;
+    t.elapsed = newElapsed;
+    if (running) t.startedAt = now();
+  }
+
+  function addTimer(label, mode, target, running) {
+    var t = {
+      id: "t" + now().toString(36) + Math.random().toString(36).slice(2, 6),
+      label: label || "Timer " + seq,
+      mode: mode,
+      target: mode === "open" ? 0 : target,
+      elapsed: 0,
+      startedAt: null,
+      alerted: false
+    };
+    seq++;
+    if (running) start(t);
+    timers.push(t);
+    buildCard(t);
+    updateEmpty();
+    save();
+    return t;
+  }
+
+  function removeTimer(id) {
+    timers = timers.filter(function (t) { return t.id !== id; });
+    if (els[id]) { els[id].root.remove(); delete els[id]; }
+    updateEmpty();
+    save();
+  }
+
+  /* ---------- persistence ---------- */
+
+  function save() {
+    try {
+      localStorage.setItem(STORE, JSON.stringify({ timers: timers, soundOn: soundOn, seq: seq }));
+    } catch (e) { /* storage unavailable; app still works */ }
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (!raw) return false;
+      var data = JSON.parse(raw);
+      if (!data || !Array.isArray(data.timers)) return false;
+      timers = data.timers;
+      soundOn = !!data.soundOn;
+      seq = data.seq || timers.length + 1;
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* ---------- rendering ---------- */
+
+  function buildCard(t) {
+    var root = document.createElement("section");
+    root.className = "timer";
+    root.dataset.id = t.id;
+    root.innerHTML =
+      '<div class="row">' +
+        '<input class="name" type="text" aria-label="Timer name" maxlength="60">' +
+        '<button class="icon-btn" data-act="delete" type="button" aria-label="Delete timer" title="Delete timer">\u00d7</button>' +
+      '</div>' +
+      '<p class="mode"></p>' +
+      '<p class="digits" role="timer"></p>' +
+      '<div class="bar" hidden><span></span></div>' +
+      '<p class="status"></p>' +
+      '<div class="controls">' +
+        '<button class="btn primary" data-act="toggle" type="button"></button>' +
+        '<button class="btn" data-act="reset" type="button">Reset</button>' +
+      '</div>' +
+      '<div class="adjust" role="group" aria-label="Adjust time">' +
+        '<button class="btn" data-delta="-60000" type="button">\u22121:00</button>' +
+        '<button class="btn" data-delta="-10000" type="button">\u22120:10</button>' +
+        '<button class="btn" data-delta="10000" type="button">+0:10</button>' +
+        '<button class="btn" data-delta="60000" type="button">+1:00</button>' +
+      '</div>' +
+      '<div class="custom" role="group" aria-label="Adjust by custom amount">' +
+        '<button class="btn" data-custom="-1" type="button" aria-label="Subtract custom time">\u2212</button>' +
+        '<input type="text" inputmode="numeric" value="0:30" aria-label="Custom amount, m:ss">' +
+        '<button class="btn" data-custom="1" type="button" aria-label="Add custom time">+</button>' +
+      '</div>';
+
+    var nameInput = root.querySelector(".name");
+    nameInput.value = t.label;
+    nameInput.addEventListener("input", function () {
+      t.label = nameInput.value;
+      save();
+    });
+
+    els[t.id] = {
+      root: root,
+      mode: root.querySelector(".mode"),
+      digits: root.querySelector(".digits"),
+      barWrap: root.querySelector(".bar"),
+      bar: root.querySelector(".bar > span"),
+      status: root.querySelector(".status"),
+      toggle: root.querySelector('[data-act="toggle"]'),
+      custom: root.querySelector(".custom input")
+    };
+    els[t.id].mode.textContent = modeText(t);
+    els[t.id].barWrap.hidden = t.mode === "open";
+    grid.appendChild(root);
+    updateCard(t);
+  }
+
+  function updateCard(t) {
+    var e = els[t.id];
+    if (!e) return;
+    var running = t.startedAt !== null;
+    var over = isOver(t);
+    var shown = shownOf(t);
+    var text, primary;
+
+    if (t.mode === "down") {
+      if (shown > 0) {
+        text = clock(Math.ceil(shown / 1000));
+        primary = "";
+      } else {
+        var overSec = Math.floor(-shown / 1000);
+        text = overSec > 0 ? "+" + clock(overSec) : "0:00";
+        primary = overSec > 0 ? "Over by " + clock(overSec) : "Time\u2019s up";
+      }
+    } else {
+      text = clock(Math.floor(shown / 1000));
+      primary = "";
+      if (t.mode === "up" && over) {
+        var past = Math.floor((shown - t.target) / 1000);
+        primary = past > 0 ? "Past target by " + clock(past) : "Target reached";
+      }
+    }
+
+    var state = running ? "Running" : (t.elapsed === 0 ? "Ready" : "Paused");
+    var statusText = primary ? primary + ", " + state.toLowerCase() : state;
+
+    e.digits.textContent = text;
+    e.status.textContent = statusText;
+    e.root.classList.toggle("running", running);
+    e.root.classList.toggle("over", over);
+
+    var label = running ? "Pause" : (t.elapsed === 0 ? "Start" : "Resume");
+    if (e.toggle.textContent !== label) e.toggle.textContent = label;
+
+    if (t.mode !== "open" && t.target > 0) {
+      var frac = t.mode === "down" ? shown / t.target : shown / t.target;
+      frac = Math.max(0, Math.min(1, frac));
+      e.bar.style.width = (frac * 100).toFixed(1) + "%";
+    }
+  }
+
+  function updateEmpty() {
+    var existing = document.getElementById("empty");
+    if (timers.length === 0 && !existing) {
+      var p = document.createElement("p");
+      p.className = "empty";
+      p.id = "empty";
+      p.textContent = "No timers yet. Name one above and choose Add timer.";
+      grid.appendChild(p);
+    } else if (timers.length > 0 && existing) {
+      existing.remove();
+    }
+  }
+
+  /* ---------- sound ---------- */
+
+  function ensureAudio() {
+    try {
+      if (!audioCtx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    } catch (e) { /* ignore */ }
+  }
+
+  function beep() {
+    if (!soundOn || !audioCtx) return;
+    try {
+      [0, 0.22].forEach(function (offset) {
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = 880;
+        var t0 = audioCtx.currentTime + offset;
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t0);
+        osc.stop(t0 + 0.2);
+      });
+    } catch (e) { /* ignore */ }
+  }
+
+  function renderSoundBtn() {
+    var b = document.getElementById("soundBtn");
+    b.textContent = soundOn ? "Sound on" : "Sound off";
+    b.setAttribute("aria-pressed", soundOn ? "true" : "false");
+  }
+
+  /* ---------- loop ---------- */
+
+  function tick() {
+    timers.forEach(function (t) {
+      var over = isOver(t);
+      if (over && !t.alerted) {
+        t.alerted = true;
+        if (t.startedAt !== null) beep();
+        save();
+      } else if (!over && t.alerted) {
+        t.alerted = false;
+      }
+      updateCard(t);
+    });
+  }
+
+  /* ---------- events ---------- */
+
+  function findTimer(el) {
+    var card = el.closest(".timer");
+    if (!card) return null;
+    for (var i = 0; i < timers.length; i++) {
+      if (timers[i].id === card.dataset.id) return timers[i];
+    }
+    return null;
+  }
+
+  grid.addEventListener("click", function (ev) {
+    ensureAudio();
+    var btn = ev.target.closest("button");
+    if (!btn) return;
+    var t = findTimer(btn);
+    if (!t) return;
+
+    if (btn.dataset.act === "toggle") {
+      if (t.startedAt === null) start(t); else pause(t);
+    } else if (btn.dataset.act === "reset") {
+      reset(t);
+    } else if (btn.dataset.act === "delete") {
+      if (t.startedAt !== null && !window.confirm("This timer is running. Delete it?")) return;
+      removeTimer(t.id);
+      return;
+    } else if (btn.dataset.delta) {
+      adjust(t, parseInt(btn.dataset.delta, 10));
+    } else if (btn.dataset.custom) {
+      var input = els[t.id].custom;
+      var ms = parseTime(input.value);
+      if (ms === null || ms === 0) {
+        input.setAttribute("aria-invalid", "true");
+        input.focus();
+        return;
+      }
+      input.removeAttribute("aria-invalid");
+      adjust(t, ms * parseInt(btn.dataset.custom, 10));
+    }
+    updateCard(t);
+    save();
+  });
+
+  var modeSel = document.getElementById("newMode");
+  var timeField = document.getElementById("timeField");
+  var timeInput = document.getElementById("newTime");
+  var labelInput = document.getElementById("newLabel");
+
+  modeSel.addEventListener("change", function () {
+    timeField.hidden = modeSel.value === "open";
+    hint.textContent = "Enter time as m:ss or h:mm:ss. A single number counts as minutes.";
+    hint.classList.remove("error");
+  });
+
+  document.getElementById("adder").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    ensureAudio();
+    var mode = modeSel.value;
+    var target = 0;
+    if (mode !== "open") {
+      var ms = parseTime(timeInput.value);
+      if (ms === null || ms === 0) {
+        hint.textContent = "Time needs to be greater than zero, like 5:00, 1:30:00, or 90 for 90 minutes.";
+        hint.classList.add("error");
+        timeInput.focus();
+        return;
+      }
+      target = ms;
+    }
+    hint.textContent = "Enter time as m:ss or h:mm:ss. A single number counts as minutes.";
+    hint.classList.remove("error");
+    addTimer(labelInput.value.trim(), mode, target, false);
+    labelInput.value = "";
+    labelInput.focus();
+  });
+
+  document.getElementById("startAll").addEventListener("click", function () {
+    ensureAudio();
+    timers.forEach(start);
+    tick(); save();
+  });
+  document.getElementById("pauseAll").addEventListener("click", function () {
+    timers.forEach(pause);
+    tick(); save();
+  });
+  document.getElementById("soundBtn").addEventListener("click", function () {
+    soundOn = !soundOn;
+    if (soundOn) { ensureAudio(); beep(); }
+    renderSoundBtn();
+    save();
+  });
+
+  /* ---------- init ---------- */
+
+  var hadSaved = load();
+  if (hadSaved) {
+    timers.forEach(buildCard);
+  } else {
+    // First visit: a few examples so the layout and controls are easy to try.
+    addTimer("Intermission", "down", 20 * 60 * 1000, false);
+    addTimer("Scene change", "down", 90 * 1000, false);
+    addTimer("Act 1 run time", "up", 55 * 60 * 1000, false);
+    addTimer("Chorus off stage", "open", 0, false);
+  }
+  updateEmpty();
+  renderSoundBtn();
+  setInterval(tick, 100);
+  tick();
+})();
+</script>
+</body>
+</html>
