@@ -4,7 +4,7 @@ A wireframe for a timer app built for stage managers. Run several timers at the 
 
 This is an early prototype for gathering feedback. It is a single HTML file with no build step and no dependencies.
 
-**Live demo:** `https://<your-username>.github.io/<repo-name>/` (replace after enabling GitHub Pages)
+**Live demo:** [`leggw.github.io/MultiTimer`](https://leggw.github.io/MultiTimer/) 
 
 ## Why this exists
 
