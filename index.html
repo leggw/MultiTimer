@@ -183,11 +183,11 @@
     </div>
     <div class="field" id="timeField">
       <label for="newTime">Time</label>
-      <input id="newTime" type="text" inputmode="numeric" placeholder="5:00" value="5:00">
+      <input id="newTime" type="text" inputmode="numeric" placeholder="h:mm:ss" aria-describedby="hint">
     </div>
     <button class="btn primary" type="submit">Add timer</button>
   </form>
-  <p class="hint" id="hint">Enter time as m:ss or h:mm:ss. A single number counts as minutes.</p>
+  <p class="hint" id="hint">Type digits like on a microwave. For example, 130 sets 1 minute and 30 seconds.</p>
 
   <main class="grid" id="grid" aria-label="Timers"></main>
   <p class="total">Total time <strong id="totalTime">0:00</strong></p>
@@ -230,7 +230,7 @@
 
   function pad(n) { return n < 10 ? "0" + n : String(n); }
 
-  function formatAdjustment(input) {
+  function formatTimeInput(input) {
     var digits = input.value.replace(/\D/g, "").replace(/^0+/, "").padStart(5, "0");
     input.value = digits.slice(0, -4) + ":" + digits.slice(-4, -2) + ":" + digits.slice(-2);
     input.setSelectionRange(input.value.length, input.value.length);
@@ -374,7 +374,7 @@
 
     var customInput = root.querySelector(".custom input");
     customInput.addEventListener("input", function () {
-      formatAdjustment(customInput);
+      formatTimeInput(customInput);
     });
 
     els[t.id] = {
@@ -557,10 +557,22 @@
   var timeField = document.getElementById("timeField");
   var timeInput = document.getElementById("newTime");
   var labelInput = document.getElementById("newLabel");
+  var timeHint = hint.textContent;
+
+  timeInput.addEventListener("input", function (ev) {
+    var cleared = /^delete/.test(ev.inputType) && !/[1-9]/.test(timeInput.value);
+    if (!cleared && /\d/.test(timeInput.value)) {
+      formatTimeInput(timeInput);
+    } else {
+      timeInput.value = "";
+    }
+    hint.textContent = timeHint;
+    hint.classList.remove("error");
+  });
 
   modeSel.addEventListener("change", function () {
     timeField.hidden = modeSel.value === "open";
-    hint.textContent = "Enter time as m:ss or h:mm:ss. A single number counts as minutes.";
+    hint.textContent = timeHint;
     hint.classList.remove("error");
   });
 
@@ -572,14 +584,14 @@
     if (mode !== "open") {
       var ms = parseTime(timeInput.value);
       if (ms === null || ms === 0) {
-        hint.textContent = "Time needs to be greater than zero, like 5:00, 1:30:00, or 90 for 90 minutes.";
+        hint.textContent = "Enter a time greater than zero. For example, type 500 for 5 minutes.";
         hint.classList.add("error");
         timeInput.focus();
         return;
       }
       target = ms;
     }
-    hint.textContent = "Enter time as m:ss or h:mm:ss. A single number counts as minutes.";
+    hint.textContent = timeHint;
     hint.classList.remove("error");
     addTimer(labelInput.value.trim(), mode, target, false);
     labelInput.value = "";

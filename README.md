@@ -1,6 +1,6 @@
 # MultiTimer
 
-A wireframe for a timer app built for stage managers. Run several timers at the same time, count up or down, and add or subtract time while a timer is running.
+A wireframe for a timer app! Run several timers at the same time, count up or down, and add or subtract time while a timer is running.
 
 This is an early prototype for gathering feedback. It has no build step or dependencies.
 
@@ -8,7 +8,7 @@ This is an early prototype for gathering feedback. It has no build step or depen
 
 ## Why this exists
 
-Backstage, several things are timed at once: an intermission, a scene change, a running act, a performer who is off stage. General-purpose timer apps tend to handle one countdown at a time and make it awkward to correct a running clock. MultiTimer is an attempt at something that fits that workflow better.
+Backstage, several things can be timed at once: an intermission, a scene change, a running act, a performer who is off stage, for example. General-purpose timer apps tend to handle one countdown at a time and make it awkward to correct a running clock. MultiTimer is an attempt at something that fits that workflow better.
 
 ## Features
 
@@ -36,7 +36,7 @@ Subtracting will not push a timer below zero.
 
 ## Entering times
 
-Use `m:ss` or `h:mm:ss`. A single number is read as minutes, so `90` means 90 minutes.
+Type digits like on a microwave. The display fills from right to left. Type `130` for 1 minute and 30 seconds or `13000` for 1 hour and 30 minutes.
 
 ## Running it
 
