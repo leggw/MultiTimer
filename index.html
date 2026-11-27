@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c1814">
 <title>MultiTimer</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&amp;family=Fraunces:wght@700&amp;display=swap" rel="stylesheet">
@@ -136,6 +139,13 @@
     border: 1px dashed var(--line); border-radius: 8px;
   }
 
+  .total {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+    margin-top: 16px; padding: 12px 16px; border-top: 1px solid var(--line);
+    color: var(--muted);
+  }
+  .total strong { color: var(--text); font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+
   @media (max-width: 760px) {
     .adder { grid-template-columns: 1fr 1fr; }
     .adder .field.wide { grid-column: 1 / -1; }
@@ -180,6 +190,7 @@
   <p class="hint" id="hint">Enter time as m:ss or h:mm:ss. A single number counts as minutes.</p>
 
   <main class="grid" id="grid" aria-label="Timers"></main>
+  <p class="total">Total time <strong id="totalTime">0:00</strong></p>
 </div>
 
 <script>
@@ -193,6 +204,7 @@
   var audioCtx = null;
 
   var grid = document.getElementById("grid");
+  var totalTime = document.getElementById("totalTime");
   var hint = document.getElementById("hint");
   var els = {}; // id -> element refs
 
@@ -383,23 +395,25 @@
 
   function updateCard(t) {
     var e = els[t.id];
-    if (!e) return;
+    if (!e) return 0;
     var running = t.startedAt !== null;
     var over = isOver(t);
     var shown = shownOf(t);
-    var text, primary;
+    var displayedSeconds, text, primary;
 
     if (t.mode === "down") {
       if (shown > 0) {
-        text = clock(Math.ceil(shown / 1000));
+        displayedSeconds = Math.ceil(shown / 1000);
+        text = clock(displayedSeconds);
         primary = "";
       } else {
-        var overSec = Math.floor(-shown / 1000);
-        text = overSec > 0 ? "+" + clock(overSec) : "0:00";
-        primary = overSec > 0 ? "Over by " + clock(overSec) : "Time\u2019s up";
+        displayedSeconds = Math.floor(-shown / 1000);
+        text = displayedSeconds > 0 ? "+" + clock(displayedSeconds) : "0:00";
+        primary = displayedSeconds > 0 ? "Over by " + clock(displayedSeconds) : "Time\u2019s up";
       }
     } else {
-      text = clock(Math.floor(shown / 1000));
+      displayedSeconds = Math.floor(shown / 1000);
+      text = clock(displayedSeconds);
       primary = "";
       if (t.mode === "up" && over) {
         var past = Math.floor((shown - t.target) / 1000);
@@ -423,6 +437,7 @@
       frac = Math.max(0, Math.min(1, frac));
       e.bar.style.width = (frac * 100).toFixed(1) + "%";
     }
+    return displayedSeconds;
   }
 
   function updateEmpty() {
@@ -479,6 +494,7 @@
   /* ---------- loop ---------- */
 
   function tick() {
+    var totalSeconds = 0;
     timers.forEach(function (t) {
       var over = isOver(t);
       if (over && !t.alerted) {
@@ -488,8 +504,10 @@
       } else if (!over && t.alerted) {
         t.alerted = false;
       }
-      updateCard(t);
+      totalSeconds += updateCard(t);
     });
+    var totalText = clock(totalSeconds);
+    if (totalTime.textContent !== totalText) totalTime.textContent = totalText;
   }
 
   /* ---------- events ---------- */
@@ -600,6 +618,14 @@
   renderSoundBtn();
   setInterval(tick, 100);
   tick();
+
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("./sw.js").catch(function (error) {
+        console.warn("MultiTimer offline setup failed", error);
+      });
+    });
+  }
 })();
 </script>
 </body>

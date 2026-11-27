@@ -2,7 +2,7 @@
 
 A wireframe for a timer app built for stage managers. Run several timers at the same time, count up or down, and add or subtract time while a timer is running.
 
-This is an early prototype for gathering feedback. It is a single HTML file with no build step and no dependencies.
+This is an early prototype for gathering feedback. It has no build step or dependencies.
 
 **Live demo:** [`leggw.github.io/MultiTimer`](https://leggw.github.io/MultiTimer/) 
 
@@ -40,7 +40,17 @@ Use `m:ss` or `h:mm:ss`. A single number is read as minutes, so `90` means 90 mi
 
 ## Running it
 
-Open `index.html` in any modern browser. There is nothing to install.
+Open `index.html` directly for a quick preview. Installation and offline caching require HTTPS or a local web server. For example, run `python -m http.server 8000` from the project directory and visit `http://localhost:8000/`.
+
+## Installing MultiTimer
+
+Visit the hosted app while online and let the page finish loading.
+
+- **Android (Chrome)** — Open the browser menu and choose **Install app** or **Add to Home screen**.
+- **iPhone (Safari)** — Open the Share menu, choose **Add to Home Screen**, enable **Open as Web App** if shown, and tap **Add**.
+- **Desktop (Chrome or Edge)** — Use the install option in the address bar or browser menu.
+
+To check offline use, reopen the installed app once while online, then disconnect and reopen it again. The service worker caches the app, and timers are saved in local browser storage.
 
 ## Known limitations
 
@@ -69,8 +79,11 @@ If you are trying this out, these questions matter most:
 ## Project structure
 
 ```
-index.html   The entire app: markup, styles, and script
-README.md    This file
+index.html            Timer markup, styles, and script
+manifest.webmanifest  Install metadata
+sw.js                 Offline cache
+icons/                Home-screen icons
+README.md             This file
 ```
 
 ## License
