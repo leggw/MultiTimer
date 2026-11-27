@@ -42,13 +42,6 @@ Use `m:ss` or `h:mm:ss`. A single number is read as minutes, so `90` means 90 mi
 
 Open `index.html` in any modern browser. There is nothing to install.
 
-## Hosting on GitHub Pages
-
-1. Push `index.html` to a GitHub repository.
-2. Go to **Settings > Pages**.
-3. Under **Build and deployment**, choose **Deploy from a branch**, select your main branch and the `/ (root)` folder, then save.
-4. After a minute or so the site is live at the link shown on that page.
-
 ## Known limitations
 
 - Timers are stored in each device's browser. They do not sync between devices.
